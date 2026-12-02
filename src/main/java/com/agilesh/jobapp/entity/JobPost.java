@@ -1,5 +1,6 @@
-package com.agilesh.jobapp.model;
+package com.agilesh.jobapp.entity;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.CollectionTable;
@@ -12,10 +13,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
@@ -33,8 +36,9 @@ public class JobPost {
 
     private Integer reqExperience;
 
+    // Stored in its own table (job_post_tech_stack) linked by post_id
     @ElementCollection
     @CollectionTable(name = "job_post_tech_stack", joinColumns = @JoinColumn(name = "post_id"))
     @Column(name = "tech")
-    private List<String> postTechStack;
+    private List<String> postTechStack = new ArrayList<>();
 }

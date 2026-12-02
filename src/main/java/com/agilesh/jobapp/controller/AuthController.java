@@ -1,41 +1,35 @@
 package com.agilesh.jobapp.controller;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.agilesh.jobapp.dto.auth.LoginRequestDTO;
-import com.agilesh.jobapp.dto.auth.TokenResponseDTO;
-import com.agilesh.jobapp.security.jwt.JwtTokenService;
+import com.agilesh.jobapp.dto.AuthResponseDTO;
+import com.agilesh.jobapp.dto.LoginRequestDTO;
+import com.agilesh.jobapp.dto.RegisterRequestDTO;
+import com.agilesh.jobapp.service.AuthService;
 
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/auth")
+@RequiredArgsConstructor
 public class AuthController {
 
-    private final AuthenticationManager authenticationManager;
-    private final JwtTokenService jwtTokenService;
+    private final AuthService authService;
 
-    public AuthController(AuthenticationManager authenticationManager, JwtTokenService jwtTokenService) {
-        this.authenticationManager = authenticationManager;
-        this.jwtTokenService = jwtTokenService;
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthResponseDTO register(@Valid @RequestBody RegisterRequestDTO request) {
+        return authService.register(request);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<TokenResponseDTO> login(@Valid @RequestBody LoginRequestDTO request) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.username(), request.password()));
-
-        UserDetails user = (UserDetails) authentication.getPrincipal();
-        String token = jwtTokenService.generateToken(user);
-
-        return ResponseEntity.ok(new TokenResponseDTO(token, "Bearer", jwtTokenService.getAccessExpirationSeconds()));
+    public AuthResponseDTO login(@Valid @RequestBody LoginRequestDTO request) {
+        return authService.login(request);
     }
 }

@@ -5,9 +5,8 @@
 Base URL : http://localhost:8080
 Auth     : JWT access token -> Authorization: Bearer <accessToken>
 Content  : application/json
-User     : admin / admin123 (seeded into the database on startup)
-
-No signup endpoint. No refresh token endpoint. Access token lasts 15 minutes.
+Admin    : admin / admin123 (seeded into the database on startup)
+Token    : single access token, lasts 1 hour (expiresIn = 3600)
 
 Postman environment variables:
   baseUrl     = http://localhost:8080
@@ -21,21 +20,45 @@ Postman tip: open the login request -> "Tests" tab and paste:
 --------------------------------------------------------
  RECOMMENDED TEST ORDER
 --------------------------------------------------------
-1. POST   /api/auth/login      -> 200, returns accessToken
-2. GET    /api/jobs            -> 200 (empty list at first)
-3. POST   /api/jobs            -> 201 (creates a job, note postId)
-4. GET    /api/jobs/{id}       -> 200
-5. PUT    /api/jobs/{id}       -> 200
-6. DELETE /api/jobs/{id}       -> 204
-7. GET    /api/jobs/{id}       -> 404 (confirm deletion)
-8. GET    /api/jobs            -> 401 WITHOUT the Bearer header
+1. POST   /api/auth/register   -> 201, creates a USER and returns a token
+2. POST   /api/auth/login      -> 200, returns accessToken
+3. GET    /api/jobs            -> 200 (empty list at first)
+4. POST   /api/jobs            -> 201 as ADMIN (USER gets 403)
+5. GET    /api/jobs/{id}       -> 200
+6. PUT    /api/jobs/{id}       -> 200 as ADMIN
+7. DELETE /api/jobs/{id}       -> 204 as ADMIN
+8. GET    /api/jobs/{id}       -> 404 (confirm deletion)
+9. GET    /api/jobs            -> 401 WITHOUT the Bearer header
 
 
 ========================================================
  1. AUTHENTICATION
 ========================================================
 
---- 1.1 Login ---
+--- 1.1 Register (creates a normal USER) ---
+Method : POST
+URL    : {{baseUrl}}/api/auth/register
+Headers: Content-Type: application/json
+Auth   : none (public)
+Body (raw JSON):
+{
+  "username": "john",
+  "password": "secret123"
+}
+
+Success 201:
+{
+  "accessToken": "eyJ...",
+  "tokenType": "Bearer",
+  "expiresIn": 3600
+}
+
+Errors:
+  400 - username shorter than 3 or password shorter than 6 (validation)
+  409 - username already taken
+
+
+--- 1.2 Login ---
 Method : POST
 URL    : {{baseUrl}}/api/auth/login
 Headers: Content-Type: application/json
@@ -50,7 +73,7 @@ Success 200:
 {
   "accessToken": "eyJ...",
   "tokenType": "Bearer",
-  "expiresIn": 900
+  "expiresIn": 3600
 }
 
 Errors:
@@ -67,10 +90,13 @@ curl (Windows cmd):
 
 
 ========================================================
- 2. JOB POSTS (all require Authorization: Bearer <accessToken>)
+ 2. JOB POSTS
 ========================================================
 Header on every request:
   Authorization: Bearer {{accessToken}}
+
+Read (GET)  : any logged-in user (ROLE_USER or ROLE_ADMIN)
+Write (POST/PUT/DELETE) : ADMIN only
 
 Job object shape (response):
 {
@@ -84,8 +110,8 @@ Job object shape (response):
 Validation rules (request body):
   postProfile    : required, must not be blank
   postDesc       : required, must not be blank, max 1000 chars
-  reqExperience  : when provided, must be >= 0 (nullable)
-  postTechStack  : required, must contain at least one entry
+  reqExperience  : required, must be >= 0
+  postTechStack  : required, must contain at least one non-blank entry
   postId         : ignored on create (set by the server)
 
 
@@ -117,7 +143,7 @@ curl (bash):
   curl http://localhost:8080/api/jobs/1 -H "Authorization: Bearer <ACCESS_TOKEN>"
 
 
---- 2.3 Create a job ---
+--- 2.3 Create a job (ADMIN) ---
 Method : POST
 URL    : {{baseUrl}}/api/jobs
 Headers: Authorization: Bearer {{accessToken}}
@@ -134,6 +160,7 @@ Success 201: {job with postId}
 Errors   :
   400 - validation failed (see section 3)
   401 - missing/expired/invalid access token
+  403 - logged in as USER (ADMIN required)
 
 curl (bash):
   curl -X POST http://localhost:8080/api/jobs \
@@ -142,7 +169,7 @@ curl (bash):
     -d "{\"postProfile\":\"Java Developer\",\"postDesc\":\"Build backend services\",\"reqExperience\":2,\"postTechStack\":[\"Java\",\"Spring Boot\"]}"
 
 
---- 2.4 Update a job (full update) ---
+--- 2.4 Update a job (ADMIN, full update) ---
 Method : PUT
 URL    : {{baseUrl}}/api/jobs/{id}
 Headers: Authorization: Bearer {{accessToken}}
@@ -159,6 +186,7 @@ Success 200: {updated job}
 Errors   :
   400 - validation failed
   401 - missing/expired/invalid access token
+  403 - logged in as USER (ADMIN required)
   404 - no job with that id
 
 curl (bash):
@@ -168,7 +196,7 @@ curl (bash):
     -d "{\"postProfile\":\"Senior Java Developer\",\"postDesc\":\"Lead backend\",\"reqExperience\":5,\"postTechStack\":[\"Java\",\"Docker\"]}"
 
 
---- 2.5 Delete a job ---
+--- 2.5 Delete a job (ADMIN) ---
 Method : DELETE
 URL    : {{baseUrl}}/api/jobs/{id}
 Auth   : Bearer accessToken
@@ -177,6 +205,7 @@ Body   : none
 Success 204: No Content
 Errors   :
   401 - missing/expired/invalid access token
+  403 - logged in as USER (ADMIN required)
   404 - no job with that id
 
 curl (bash):
@@ -186,6 +215,8 @@ curl (bash):
 ========================================================
  3. ERROR RESPONSE SHAPES
 ========================================================
+All errors share one shape:
+{ timestamp, status, error, message, path, fieldErrors }
 
 Validation error (400):
 {
@@ -218,6 +249,15 @@ Invalid login (401):
   "path": "/api/auth/login"
 }
 
+Forbidden (403) - USER trying to write a job:
+{
+  "timestamp": "2026-12-02T10:00:00",
+  "status": 403,
+  "error": "Forbidden",
+  "message": "You do not have permission to do this",
+  "path": "/api/jobs"
+}
+
 Not found (404):
 {
   "timestamp": "2026-12-02T10:00:00",
@@ -231,13 +271,13 @@ Not found (404):
 ========================================================
  4. TOKEN NOTES
 ========================================================
-- Access token lifetime: 15 minutes (expiresIn = 900).
-- Token is a signed JWT (HS256).
-- Claims: sub = username, roles = ["ADMIN"], iat, exp, iss = "jobapp".
+- Access token lifetime: 1 hour (expiresIn = 3600).
+- Token is a signed JWT (HS256) carrying only the username (subject).
+- Roles are loaded from the database on every request by the JWT filter.
 - Send it as: Authorization: Bearer <accessToken>
 - There is no refresh token. When it expires, call /api/auth/login again.
-- The user is stored in the app_user table; on startup admin/admin123 is
-  inserted only if that username does not already exist.
+- The admin user is stored in the app_user table; on startup admin/admin123
+  is inserted only if that username does not already exist.
 - Passwords are stored as BCrypt hashes.
 
 
@@ -245,11 +285,12 @@ Not found (404):
  5. ENDPOINT SUMMARY
 ========================================================
 Public:
+  POST   /api/auth/register   -> 201 token / 400 / 409
   POST   /api/auth/login      -> 200 token / 400 / 401
 
 Protected (Authorization: Bearer <accessToken>):
-  GET    /api/jobs            -> 200 list / 401
-  GET    /api/jobs/{id}       -> 200 / 401 / 404
-  POST   /api/jobs            -> 201 / 400 / 401
-  PUT    /api/jobs/{id}       -> 200 / 400 / 401 / 404
-  DELETE /api/jobs/{id}       -> 204 / 401 / 404
+  GET    /api/jobs            -> 200 list / 401            (any user)
+  GET    /api/jobs/{id}       -> 200 / 401 / 404           (any user)
+  POST   /api/jobs            -> 201 / 400 / 401 / 403     (ADMIN)
+  PUT    /api/jobs/{id}       -> 200 / 400 / 401 / 403 / 404 (ADMIN)
+  DELETE /api/jobs/{id}       -> 204 / 401 / 403 / 404     (ADMIN)

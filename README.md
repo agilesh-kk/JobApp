@@ -1,166 +1,68 @@
 # JobApp
 
-Spring Boot REST API for job-post CRUD with JWT access and refresh tokens.
+Spring Boot REST API for job posts, secured with JWT.
 
-## Technology stack
+**Stack:** Java 17, Spring Boot 4.2.0, Spring Security, Spring Data JPA, MySQL, jjwt, Lombok.
 
-- Java 17
-- Spring Boot 4.2.0
-- Spring Security + OAuth2 Resource Server (HS256 JWT)
-- Spring Data JPA
-- MySQL (`agilesh`) for local/runtime data
-- H2 for automated tests
-- Maven Wrapper 3.10.2
-- Lombok (entities only)
+## Structure
 
-## Features
-
-- Username/password login for an in-memory admin user
-- Access JWT (15 minutes) and refresh JWT (7 days)
-- Refresh-token persistence, rotation, and revocation
-- Job CRUD with Bean Validation
-- JSON error responses for validation and authentication failures
-
-## Project structure
-
-```text
-src/main/java/com/agilesh/jobapp/
-├── JobappApplication.java
-├── config/          # Security, authentication, JWT beans
-├── controller/      # Auth and Job HTTP endpoints
-├── service/auth/    # Login and refresh-token orchestration
-├── service/job/     # Job business logic
-├── repository/      # JPA repositories
-├── model/           # JPA entities
-├── dto/auth|job|error/
-├── mapper/          # Job DTO <-> entity mapping
-├── security/jwt/    # Token generation and type validation
-├── security/        # Authentication entry point
-└── exception/       # Domain exceptions and global handler
+```
+com.agilesh.jobapp
+├── JobappApplication
+├── entity/       JobPost, AppUser, Role
+├── dto/          request/response records + ErrorResponseDTO
+├── repository/   JobRepository, UserRepository
+├── service/      JobService, AuthService
+├── controller/   JobController, AuthController
+├── exception/    GlobalExceptionHandler (the only exception class)
+├── security/     JwtService, JwtAuthFilter, CustomUserDetailsService, SecurityExceptionHandler
+└── config/       SecurityConfig, AdminSeeder
 ```
 
-## Source file guide
+Flow: `Controller -> Service -> Repository`. Security: `JwtAuthFilter` reads the Bearer token on every request.
 
-| File | Purpose |
-|------|---------|
-| `JobappApplication.java` | Starts Spring Boot |
-| `AuthenticationConfig.java` | Password encoder, in-memory admin, AuthenticationManager |
-| `SecurityConfig.java` | HTTP security and JWT resource server |
-| `JwtConfig.java` | JWT secret, encoder, access/refresh decoders |
-| `AuthController.java` | `/api/auth` endpoints |
-| `JobController.java` | `/api/jobs` endpoints |
-| `AuthService.java` | Authenticates credentials and issues tokens |
-| `RefreshTokenService.java` | Issues, rotates, and revokes refresh tokens |
-| `JobService.java` | Job CRUD operations |
-| `JobRepo.java` / `RefreshTokenRepo.java` | Database access |
-| `JobPost.java` / `RefreshToken.java` | JPA entities |
-| DTOs under `dto/` | Request/response records |
-| `JobPostMapper.java` | Maps job DTOs and entities |
-| `JwtTokenService.java` | Builds signed JWTs |
-| `JwtTokenTypeValidator.java` | Enforces ACCESS vs REFRESH |
-| `TokenType.java` | ACCESS / REFRESH enum |
-| `RestAuthenticationEntryPoint.java` | JSON 401 for bearer failures |
-| `GlobalExceptionHandler.java` | Maps exceptions to HTTP responses |
-| `JobNotFoundException.java` | Missing job |
-| `InvalidRefreshTokenException.java` | Bad/revoked refresh token |
-
-## Architecture
-
-```text
-Login:   AuthController -> AuthService -> AuthenticationManager
-                                   -> RefreshTokenService -> JwtTokenService + RefreshTokenRepo
-
-Jobs:    JobController -> JobService -> JobPostMapper + JobRepo
-```
-
-Protected job routes require `Authorization: Bearer <accessToken>`.
-
-## Required environment variables
-
-Set these in PowerShell before starting the app:
+## Environment variables (PowerShell)
 
 ```powershell
-$env:DB_USERNAME = "root"
-$env:DB_PASSWORD = "<your-mysql-password>"
-$env:ADMIN_USERNAME = "admin"
-$env:ADMIN_PASSWORD = "<your-admin-password>"
-$env:JWT_SECRET = "<base64-secret-decoding-to-at-least-32-bytes>"
+$env:DB_PASSWORD    = "<mysql-password>"
+$env:ADMIN_PASSWORD = "<admin-password>"
+$env:JWT_SECRET     = "<base64 string that decodes to 32+ bytes>"
+# optional: DB_USERNAME (default root), ADMIN_USERNAME (default admin)
 ```
 
-Example JWT secret (development only):
+Dev-only secret example: `c2VjcmV0LWtleS1mb3Itam9iYXBwLWRldi1vbmx5LTEyMzQ1Ng==`
+
+## Run
 
 ```powershell
-$env:JWT_SECRET = "c2VjcmV0LWtleS1mb3Itam9iYXBwLWRldi1vbmx5LTEyMzQ1Ng=="
-```
-
-If credentials were previously committed in `application.properties`, rotate them. Editing the file does not remove them from Git history.
-
-## MySQL
-
-- Database name: `agilesh`
-- Tables used: `job_post`, `job_post_tech_stack`, `refresh_token`
-- Schema updates use `spring.jpa.hibernate.ddl-auto=update` (non-destructive for existing columns)
-
-## Run the application
-
-```powershell
-cd "D:\HCL Training\Projects\Team Project\JobApp"
 .\mvnw.cmd spring-boot:run
-```
-
-API base URL: `http://localhost:8080`
-
-## Run tests
-
-```powershell
 .\mvnw.cmd test
-.\mvnw.cmd clean verify
 ```
 
-Tests use H2 and never touch MySQL.
+## Endpoints
 
-## API endpoints
+| Method | URL | Access |
+|--------|-----|--------|
+| POST | `/api/auth/register` | public (creates a USER) |
+| POST | `/api/auth/login` | public |
+| GET | `/api/jobs`, `/api/jobs/{id}` | any logged-in user |
+| POST | `/api/jobs` | ADMIN |
+| PUT | `/api/jobs/{id}` | ADMIN |
+| DELETE | `/api/jobs/{id}` | ADMIN |
 
-Public:
+Send `Authorization: Bearer <accessToken>` on `/api/jobs` calls.
 
-- `POST /api/auth/login`
-- `POST /api/auth/refresh`
-- `POST /api/auth/logout`
+Login/register body: `{"username": "admin", "password": "..."}`
 
-Protected (Bearer access token):
+Job body:
+```json
+{
+  "postProfile": "Java Developer",
+  "postDesc": "Build backend services with Spring Boot.",
+  "reqExperience": 2,
+  "postTechStack": ["Java", "Spring Boot", "MySQL"]
+}
+```
 
-- `GET /api/jobs`
-- `GET /api/jobs/{id}`
-- `POST /api/jobs`
-- `PUT /api/jobs/{id}`
-- `DELETE /api/jobs/{id}`
-
-See `post.txt` for Postman request bodies and expected responses.
-
-## Postman quick start
-
-1. `POST /api/auth/login` with admin username/password
-2. Save `accessToken` and `refreshToken`
-3. Call job endpoints with header `Authorization: Bearer {{accessToken}}`
-4. When access expires, `POST /api/auth/refresh` with the refresh token
-5. `POST /api/auth/logout` to revoke the refresh token
-
-## Recommended learning order
-
-1. `JobappApplication.java`
-2. `application.properties`
-3. DTOs under `dto/`
-4. `JobPost.java` and `RefreshToken.java`
-5. Repositories
-6. `JobPostMapper.java`
-7. `JobService.java` and `JobController.java`
-8. `JwtTokenService.java`, `TokenType.java`, `JwtTokenTypeValidator.java`
-9. `JwtConfig.java`, `AuthenticationConfig.java`, `SecurityConfig.java`
-10. `AuthService.java`, `RefreshTokenService.java`, `AuthController.java`
-11. Exception classes and `RestAuthenticationEntryPoint.java`
-12. Tests under `src/test/java`
-
-## Security notes
-
-- Access tokens are stateless; logout does not invalidate an already issued access JWT before expiry.
-- Refresh tokens are stored in plaintext in MySQL. That is a known limitation of the current design.
+Errors (all endpoints) share one shape: `timestamp, status, error, message, path, fieldErrors`.
+Statuses: 400 validation, 401 bad login/missing token, 403 wrong role, 404 not found, 409 username taken (all via ResponseStatusException).
