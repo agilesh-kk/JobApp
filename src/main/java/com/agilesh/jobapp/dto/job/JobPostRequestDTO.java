@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+// Validates the data required to create or update a job
 public record JobPostRequestDTO(
 		@NotBlank(message = "Post profile is required")
 		String postProfile,

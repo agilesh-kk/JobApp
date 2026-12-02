@@ -25,9 +25,11 @@ import com.agilesh.jobapp.security.jwt.JwtTokenTypeValidator;
 import com.agilesh.jobapp.security.jwt.TokenType;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
+// Builds the JWT signing key, encoder, and separate access/refresh decoders
 @Configuration
 public class JwtConfig {
 
+	// Decode the Base64 secret into an HS256 key (must be at least 32 bytes)
 	@Bean
 	public SecretKey jwtSecretKey(@Value("${app.jwt.secret}") String secret) {
 		byte[] keyBytes = Base64.getDecoder().decode(secret);
@@ -37,22 +39,26 @@ public class JwtConfig {
 		return new SecretKeySpec(keyBytes, "HmacSHA256");
 	}
 
+	// Signs new JWTs with the shared secret
 	@Bean
 	public JwtEncoder jwtEncoder(SecretKey jwtSecretKey) {
 		return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSecretKey));
 	}
 
+	// Validates access tokens used on protected job APIs
 	@Bean
 	@Primary
 	public JwtDecoder accessTokenDecoder(SecretKey jwtSecretKey, @Value("${app.jwt.issuer}") String issuer) {
 		return buildDecoder(jwtSecretKey, issuer, TokenType.ACCESS);
 	}
 
+	// Validates refresh tokens used only by /api/auth/refresh
 	@Bean
 	public JwtDecoder refreshTokenDecoder(SecretKey jwtSecretKey, @Value("${app.jwt.issuer}") String issuer) {
 		return buildDecoder(jwtSecretKey, issuer, TokenType.REFRESH);
 	}
 
+	// Maps the JWT "roles" claim into Spring Security authorities
 	@Bean
 	public JwtAuthenticationConverter jwtAuthenticationConverter() {
 		JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
@@ -64,6 +70,7 @@ public class JwtConfig {
 		return converter;
 	}
 
+	// Shared decoder setup: signature, expiry, issuer, and expected token_type
 	private JwtDecoder buildDecoder(SecretKey jwtSecretKey, String issuer, TokenType tokenType) {
 		NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSecretKey)
 				.macAlgorithm(MacAlgorithm.HS256)

@@ -34,6 +34,7 @@ import com.agilesh.jobapp.model.RefreshToken;
 import com.agilesh.jobapp.repository.RefreshTokenRepo;
 import com.agilesh.jobapp.security.jwt.JwtTokenService;
 
+// Unit tests for RefreshTokenService using mocked collaborators
 @ExtendWith(MockitoExtension.class)
 class RefreshTokenServiceTest {
 
@@ -56,6 +57,7 @@ class RefreshTokenServiceTest {
 
 	@BeforeEach
 	void setUp() {
+		// Ensure the qualified decoder field is the mocked instance
 		ReflectionTestUtils.setField(refreshTokenService, "refreshTokenDecoder", refreshTokenDecoder);
 		authentication = new UsernamePasswordAuthenticationToken(
 				"admin",

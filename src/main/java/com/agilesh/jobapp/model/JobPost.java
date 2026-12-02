@@ -16,6 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+// Maps this class to the job_post database table
 @Getter
 @Setter
 @NoArgsConstructor
@@ -24,17 +25,20 @@ import lombok.Setter;
 @Table(name = "job_post")
 public class JobPost {
 
+	// Primary key generated automatically by MySQL
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Integer postId;
 
 	private String postProfile;
 
+	// Description is limited to 1000 characters in the database
 	@Column(length = 1000)
 	private String postDesc;
 
 	private Integer reqExperience;
 
+	// Simple string list stored in a separate collection table linked by post_id
 	@ElementCollection
 	@CollectionTable(name = "job_post_tech_stack", joinColumns = @JoinColumn(name = "post_id"))
 	@Column(name = "tech")

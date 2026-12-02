@@ -20,6 +20,7 @@ import com.agilesh.jobapp.service.job.JobService;
 
 import jakarta.validation.Valid;
 
+// Handles HTTP requests for job CRUD operations under /api/jobs
 @RestController
 @RequestMapping("/api/jobs")
 public class JobController {
@@ -30,22 +31,26 @@ public class JobController {
 		this.jobService = jobService;
 	}
 
+	// Return every job currently stored in the database
 	@GetMapping
 	public List<JobPostResponseDTO> getAllJobs() {
 		return jobService.getAllJobs();
 	}
 
+	// Look up one job using the ID from the URL path
 	@GetMapping("/{id}")
 	public JobPostResponseDTO getJobById(@PathVariable int id) {
 		return jobService.getJobById(id);
 	}
 
+	// Validate the request body and create a new job (HTTP 201)
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public JobPostResponseDTO addJob(@Valid @RequestBody JobPostRequestDTO request) {
 		return jobService.addJob(request);
 	}
 
+	// Replace the fields of an existing job identified by ID
 	@PutMapping("/{id}")
 	public JobPostResponseDTO updateJob(
 			@PathVariable int id,
@@ -53,6 +58,7 @@ public class JobController {
 		return jobService.updateJob(id, request);
 	}
 
+	// Delete the job or let JobNotFoundException become HTTP 404
 	@DeleteMapping("/{id}")
 	public ResponseEntity<Void> deleteJob(@PathVariable int id) {
 		jobService.deleteJob(id);

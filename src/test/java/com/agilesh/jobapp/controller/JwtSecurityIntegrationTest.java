@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+// Verifies JWT expiry and issuer validation reject bad access tokens
 @SpringBootTest
 class JwtSecurityIntegrationTest {
 
@@ -54,6 +55,7 @@ class JwtSecurityIntegrationTest {
 				.andExpect(status().isUnauthorized());
 	}
 
+	// Build a signed access JWT with controllable issuer and timestamps
 	private String encodeAccessToken(String issuer, Instant issuedAt, Instant expiresAt) {
 		JwtClaimsSet claims = JwtClaimsSet.builder()
 				.issuer(issuer)

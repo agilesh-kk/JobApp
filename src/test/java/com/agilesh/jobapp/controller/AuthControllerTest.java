@@ -21,6 +21,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import com.jayway.jsonpath.JsonPath;
 
+// Integration tests for login, refresh, logout, and JWT-protected access
 @SpringBootTest
 class AuthControllerTest {
 
@@ -38,6 +39,7 @@ class AuthControllerTest {
 
 	@BeforeEach
 	void setup() {
+		// MockMvc with Spring Security filters enabled
 		mockMvc = MockMvcBuilders.webAppContextSetup(context)
 				.apply(springSecurity())
 				.build();
@@ -45,6 +47,7 @@ class AuthControllerTest {
 
 	@Test
 	void login_shouldReturnAccessAndRefreshTokens() throws Exception {
+		// Act + Assert: successful login returns a full token pair
 		mockMvc.perform(post("/api/auth/login")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(LOGIN_BODY))
@@ -97,6 +100,7 @@ class AuthControllerTest {
 
 	@Test
 	void protectedEndpoint_shouldRejectRefreshToken() throws Exception {
+		// Refresh tokens must not authorize job APIs
 		String refreshToken = tokenFrom(login(), "refreshToken");
 
 		mockMvc.perform(get("/api/jobs").header("Authorization", "Bearer " + refreshToken))
@@ -118,6 +122,7 @@ class AuthControllerTest {
 		String secondRefresh = tokenFrom(result, "refreshToken");
 		assertNotEquals(firstRefresh, secondRefresh);
 
+		// Old refresh token is revoked after rotation
 		mockMvc.perform(post("/api/auth/refresh")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(refreshBody(firstRefresh)))

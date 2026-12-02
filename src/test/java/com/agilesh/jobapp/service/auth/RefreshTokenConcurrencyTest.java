@@ -13,6 +13,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import com.agilesh.jobapp.dto.auth.TokenResponseDTO;
 
+// Ensures only one concurrent rotate() call can succeed for the same refresh token
 @SpringBootTest
 class RefreshTokenConcurrencyTest {
 
@@ -21,6 +22,7 @@ class RefreshTokenConcurrencyTest {
 
 	@Test
 	void rotate_shouldAllowOnlyOneConcurrentReuse() throws Exception {
+		// Arrange: issue a real refresh token against the H2 test database
 		TokenResponseDTO issued = refreshTokenService.issueTokens(
 				new UsernamePasswordAuthenticationToken(
 						"admin",
@@ -42,6 +44,7 @@ class RefreshTokenConcurrencyTest {
 			}
 		};
 
+		// Act: race two rotations on the same token
 		Thread first = new Thread(attempt);
 		Thread second = new Thread(attempt);
 		first.start();
@@ -50,6 +53,7 @@ class RefreshTokenConcurrencyTest {
 		first.join();
 		second.join();
 
+		// Assert: exactly one winner because of the pessimistic lock
 		assertEquals(1, successCount.get());
 		assertEquals(1, failureCount.get());
 	}

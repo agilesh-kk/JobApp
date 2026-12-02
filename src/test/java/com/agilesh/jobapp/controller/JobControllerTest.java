@@ -31,6 +31,7 @@ import com.agilesh.jobapp.dto.job.JobPostResponseDTO;
 import com.agilesh.jobapp.exception.JobNotFoundException;
 import com.agilesh.jobapp.service.job.JobService;
 
+// Controller-layer tests with JobService mocked and Spring Security enabled
 @SpringBootTest
 class JobControllerTest {
 
@@ -39,6 +40,7 @@ class JobControllerTest {
 
 	private MockMvc mockMvc;
 
+	// Replace the real JobService so these tests focus on HTTP behavior
 	@MockitoBean
 	private JobService jobService;
 
@@ -52,9 +54,11 @@ class JobControllerTest {
 	@Test
 	@WithMockUser(username = "admin", roles = "ADMIN")
 	void getAllJobs_shouldReturnOk() throws Exception {
+		// Arrange
 		when(jobService.getAllJobs()).thenReturn(List.of(
 				new JobPostResponseDTO(1, "Java Developer", "Backend role", 2, List.of("Java"))));
 
+		// Act + Assert
 		mockMvc.perform(get("/api/jobs"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$[0].postProfile").value("Java Developer"));

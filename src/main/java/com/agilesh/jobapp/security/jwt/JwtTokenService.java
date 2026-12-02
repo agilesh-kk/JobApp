@@ -14,6 +14,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
+// Creates signed JWTs (signing proves authenticity; it does not encrypt the payload)
 @Service
 public class JwtTokenService {
 
@@ -41,6 +42,7 @@ public class JwtTokenService {
 		return generate(authentication, TokenType.REFRESH, refreshExpirationMs);
 	}
 
+	// Helpers used when building TokenResponseDTO expiry fields (seconds)
 	public long getAccessExpirationSeconds() {
 		return accessExpirationMs / 1000;
 	}
@@ -53,12 +55,14 @@ public class JwtTokenService {
 		return refreshExpirationMs;
 	}
 
+	// Shared claim builder for both access and refresh tokens
 	private String generate(Authentication authentication, TokenType tokenType, long expirationMs) {
 		Instant now = Instant.now();
 		List<String> roles = authentication.getAuthorities().stream()
 				.map(GrantedAuthority::getAuthority)
 				.toList();
 
+		// Claims: iss, iat, exp, sub, jti, roles, token_type
 		JwtClaimsSet claims = JwtClaimsSet.builder()
 				.issuer(issuer)
 				.issuedAt(now)
@@ -70,6 +74,7 @@ public class JwtTokenService {
 				.build();
 
 		JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+		// Sign with the shared secret and return the compact JWT string
 		return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
 	}
 }

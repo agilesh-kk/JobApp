@@ -18,6 +18,8 @@ import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+// Writes JSON 401 responses when the security filter rejects a request
+// This runs earlier than GlobalExceptionHandler, so it cannot rely on @ExceptionHandler
 @Component
 public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
@@ -47,6 +49,7 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
 		objectMapper.writeValue(response.getOutputStream(), body);
 	}
 
+	// Prefer a standard Bearer challenge when OAuth2 reports a token error
 	private String bearerHeader(AuthenticationException authException) {
 		if (authException instanceof OAuth2AuthenticationException oauthEx
 				&& oauthEx.getError() instanceof BearerTokenError bearerError) {

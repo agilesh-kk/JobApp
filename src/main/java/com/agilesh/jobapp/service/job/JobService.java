@@ -12,6 +12,7 @@ import com.agilesh.jobapp.mapper.JobPostMapper;
 import com.agilesh.jobapp.model.JobPost;
 import com.agilesh.jobapp.repository.JobRepo;
 
+// Contains job business logic and coordinates the repository with the mapper
 @Service
 public class JobService {
 
@@ -23,6 +24,7 @@ public class JobService {
 		this.mapper = mapper;
 	}
 
+	// Read-only so ElementCollection tech stacks load safely for the response
 	@Transactional(readOnly = true)
 	public List<JobPostResponseDTO> getAllJobs() {
 		return mapper.toResponseList(repo.findAll());
@@ -33,12 +35,14 @@ public class JobService {
 		return mapper.toResponse(findJob(id));
 	}
 
+	// Persist a new job and return the saved response including generated ID
 	@Transactional
 	public JobPostResponseDTO addJob(JobPostRequestDTO request) {
 		JobPost saved = repo.save(mapper.toEntity(request));
 		return mapper.toResponse(saved);
 	}
 
+	// Update an existing job's fields, then save and return the result
 	@Transactional
 	public JobPostResponseDTO updateJob(int id, JobPostRequestDTO request) {
 		JobPost existing = findJob(id);
@@ -51,6 +55,7 @@ public class JobService {
 		repo.delete(findJob(id));
 	}
 
+	// Shared lookup used by get/update/delete so missing IDs always throw the same exception
 	private JobPost findJob(int id) {
 		return repo.findById(id).orElseThrow(() -> new JobNotFoundException(id));
 	}

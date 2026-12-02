@@ -15,13 +15,17 @@ import org.springframework.web.context.request.WebRequest;
 
 import com.agilesh.jobapp.dto.error.ApiErrorDTO;
 
+// Converts controller/service exceptions into consistent JSON HTTP responses
+// Security filter failures (missing/invalid Bearer token) use RestAuthenticationEntryPoint instead
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+	// Bean Validation failures on @Valid request bodies
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	public ResponseEntity<ApiErrorDTO> handleValidation(
 			MethodArgumentNotValidException ex,
 			WebRequest request) {
+		// Keep the first message per field for a simple client-facing map
 		Map<String, String> fieldErrors = new LinkedHashMap<>();
 		ex.getBindingResult().getFieldErrors()
 				.forEach(error -> fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage()));
@@ -33,6 +37,7 @@ public class GlobalExceptionHandler {
 				fieldErrors));
 	}
 
+	// Malformed JSON bodies that cannot be deserialized
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	public ResponseEntity<ApiErrorDTO> handleMalformedBody(
 			HttpMessageNotReadableException ex,
@@ -44,6 +49,7 @@ public class GlobalExceptionHandler {
 				null));
 	}
 
+	// Bad username/password thrown during AuthenticationManager.authenticate()
 	@ExceptionHandler(AuthenticationException.class)
 	public ResponseEntity<ApiErrorDTO> handleAuthentication(
 			AuthenticationException ex,
@@ -66,6 +72,7 @@ public class GlobalExceptionHandler {
 				null));
 	}
 
+	// Preserve empty-body 404 responses for missing jobs
 	@ExceptionHandler(JobNotFoundException.class)
 	public ResponseEntity<Void> handleJobNotFound(JobNotFoundException ex) {
 		return ResponseEntity.notFound().build();

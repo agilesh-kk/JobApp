@@ -24,6 +24,7 @@ import com.agilesh.jobapp.mapper.JobPostMapper;
 import com.agilesh.jobapp.model.JobPost;
 import com.agilesh.jobapp.repository.JobRepo;
 
+// Unit tests for JobService CRUD behavior with a mocked repository
 class JobServiceTest {
 
 	@Mock

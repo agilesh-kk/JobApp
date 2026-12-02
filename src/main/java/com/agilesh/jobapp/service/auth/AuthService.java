@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import com.agilesh.jobapp.dto.auth.LoginRequestDTO;
 import com.agilesh.jobapp.dto.auth.TokenResponseDTO;
 
+// Coordinates login: verify credentials, then issue JWT tokens
 @Service
 public class AuthService {
 
@@ -19,7 +20,9 @@ public class AuthService {
 		this.refreshTokenService = refreshTokenService;
 	}
 
+	// Check username/password, then create access and refresh tokens
 	public TokenResponseDTO login(LoginRequestDTO request) {
+		// AuthenticationManager uses UserDetailsService + PasswordEncoder internally
 		Authentication authentication = authenticationManager.authenticate(
 				new UsernamePasswordAuthenticationToken(request.username(), request.password()));
 		return refreshTokenService.issueTokens(authentication);
