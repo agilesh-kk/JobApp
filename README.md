@@ -104,7 +104,6 @@ If credentials were previously committed in `application.properties`, rotate the
 ## Run the application
 
 ```powershell
-cd "D:\HCL Training\Projects\Team Project\JobApp"
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -144,21 +143,6 @@ See `post.txt` for Postman request bodies and expected responses.
 3. Call job endpoints with header `Authorization: Bearer {{accessToken}}`
 4. When access expires, `POST /api/auth/refresh` with the refresh token
 5. `POST /api/auth/logout` to revoke the refresh token
-
-## Recommended learning order
-
-1. `JobappApplication.java`
-2. `application.properties`
-3. DTOs under `dto/`
-4. `JobPost.java` and `RefreshToken.java`
-5. Repositories
-6. `JobPostMapper.java`
-7. `JobService.java` and `JobController.java`
-8. `JwtTokenService.java`, `TokenType.java`, `JwtTokenTypeValidator.java`
-9. `JwtConfig.java`, `AuthenticationConfig.java`, `SecurityConfig.java`
-10. `AuthService.java`, `RefreshTokenService.java`, `AuthController.java`
-11. Exception classes and `RestAuthenticationEntryPoint.java`
-12. Tests under `src/test/java`
 
 ## Security notes
 
